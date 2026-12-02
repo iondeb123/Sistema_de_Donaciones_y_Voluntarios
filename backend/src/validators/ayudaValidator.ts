@@ -137,7 +137,7 @@ export function validarFicha(
 
   let fotoPerfil: string | null = null;
   if (b.foto_perfil !== undefined && b.foto_perfil !== null) {
-    fotoPerfil = texto(b.foto_perfil, 'Foto de perfil', 1, 2000000);
+    fotoPerfil = texto(b.foto_perfil, 'Foto de perfil', 1, 7_000_000);
     if (!fotoPerfil.startsWith('data:image/'))
       throw new AppError('La foto de perfil debe ser una imagen válida.', 400);
     const mime = fotoPerfil.split(';')[0].split(':')[1];
