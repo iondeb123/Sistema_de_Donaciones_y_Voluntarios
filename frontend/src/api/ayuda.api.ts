@@ -8,6 +8,7 @@ import type {
   ApoyoDatos,
   CatalogosAyuda,
   AdjuntoAyuda,
+  EventoHistorialAyuda,
 } from '../types/ayuda.types';
 const base = '/ayudas';
 export const ayudaApi = {
@@ -70,6 +71,8 @@ export const ayudaApi = {
       )
     ).data,
   apoyos: async () => (await api.get<ApoyoAyuda[]>(`${base}/apoyos`)).data,
+  historial: async () =>
+    (await api.get<EventoHistorialAyuda[]>(`${base}/historial`)).data,
   apoyo: async (id: number) =>
     (await api.get<ApoyoAyuda>(`${base}/apoyos/${id}`)).data,
   subirEvidencia: async (id: number, foto: File, descripcion: string) => {

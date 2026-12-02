@@ -248,6 +248,74 @@ export const ayudaRepository = {
       )
     ).rows;
   },
+  async historialModulo(propio: number | null) {
+    return (
+      await pool.query(
+        `WITH eventos AS (
+          SELECT 'ficha'::text AS tipo, u.fecha_registro AS fecha, b.id_usuario AS beneficiario_usuario_id,
+            'BEN-' || lpad(b.id_usuario::text,6,'0') AS codigo,
+            'Registrada'::text AS estado,
+            'Ficha de beneficiario registrada. Estado actual: ' || b.estado AS descripcion,
+            'Sistema'::text AS actor_nombre
+          FROM beneficiario b
+          JOIN usuario u ON u.id_usuario=b.id_usuario
+          UNION ALL
+          SELECT 'ficha'::text AS tipo, h.fecha, h.id_usuario AS beneficiario_usuario_id,
+            'BEN-' || lpad(h.id_usuario::text,6,'0') AS codigo,
+            h.estado_nuevo AS estado,
+            'Verificación de ficha: ' || COALESCE(h.estado_anterior,'Sin estado anterior') || ' → ' || h.estado_nuevo ||
+              CASE WHEN h.motivo IS NULL OR h.motivo='' THEN '' ELSE '. ' || h.motivo END AS descripcion,
+            COALESCE(u.nombre || ' ' || u.apellido,'Sistema') AS actor_nombre
+          FROM beneficiario_revision_historial h
+          LEFT JOIN usuario u ON u.id_usuario=h.revisor_id
+          UNION ALL
+          SELECT 'solicitud'::text, s.creado_en, s.beneficiario_usuario_id,
+            'SOL-' || lpad(s.id_solicitud::text,6,'0'), 'Registrada',
+            'Solicitud ' || s.tipo_ayuda || ' creada. Prioridad: ' || s.prioridad || '. ' || s.descripcion,
+            COALESCE(u.nombre || ' ' || u.apellido,'Sistema')
+          FROM solicitud_ayuda s
+          LEFT JOIN usuario u ON u.id_usuario=s.creado_por
+          UNION ALL
+          SELECT 'evaluacion'::text, e.fecha, s.beneficiario_usuario_id,
+            'SOL-' || lpad(s.id_solicitud::text,6,'0'), e.estado,
+            'Evaluación de solicitud: ' || e.observaciones,
+            u.nombre || ' ' || u.apellido
+          FROM evaluacion_ayuda e
+          JOIN solicitud_ayuda s ON s.id_solicitud=e.id_solicitud
+          JOIN usuario u ON u.id_usuario=e.administrador_id
+          UNION ALL
+          SELECT 'adjunto'::text, a.creado_en, s.beneficiario_usuario_id,
+            'SOL-' || lpad(s.id_solicitud::text,6,'0'), 'Adjuntado',
+            'Documento adjuntado: ' || a.nombre,
+            COALESCE(u.nombre || ' ' || u.apellido,'Sistema')
+          FROM solicitud_ayuda_adjunto a
+          JOIN solicitud_ayuda s ON s.id_solicitud=a.id_solicitud
+          LEFT JOIN usuario u ON u.id_usuario=s.creado_por
+          UNION ALL
+          SELECT 'adjunto'::text, a.revisado_en, s.beneficiario_usuario_id,
+            'SOL-' || lpad(s.id_solicitud::text,6,'0'), a.revision,
+            'Revisión del documento: ' || a.nombre || ' → ' || a.revision,
+            COALESCE(u.nombre || ' ' || u.apellido,'Sistema')
+          FROM solicitud_ayuda_adjunto a
+          JOIN solicitud_ayuda s ON s.id_solicitud=a.id_solicitud
+          LEFT JOIN usuario u ON u.id_usuario=a.revisado_por
+          WHERE a.revisado_en IS NOT NULL
+          UNION ALL
+          SELECT 'apoyo'::text, h.fecha, a.beneficiario_usuario_id,
+            'AYU-' || lpad(a.id_apoyo::text,6,'0'), h.estado, h.descripcion,
+            u.nombre || ' ' || u.apellido
+          FROM apoyo_historial h
+          JOIN apoya_a a ON a.id_apoyo=h.id_apoyo
+          JOIN usuario u ON u.id_usuario=h.actor_id
+        )
+        SELECT tipo,fecha,beneficiario_usuario_id,codigo,estado,descripcion,actor_nombre
+        FROM eventos
+        WHERE ($1::int IS NULL OR beneficiario_usuario_id=$1)
+        ORDER BY fecha DESC NULLS LAST,codigo DESC`,
+        [propio],
+      )
+    ).rows;
+  },
   async apoyo(id: number, c?: PoolClient) {
     return (
       await (c || pool).query(

@@ -394,6 +394,9 @@ export const ayudaService = {
   async apoyos(a: ActorAyuda) {
     return repo.apoyos(a.admin ? null : a.id);
   },
+  async historialModulo(a: ActorAyuda) {
+    return repo.historialModulo(a.admin ? null : a.id);
+  },
   async detalleApoyo(a: ActorAyuda, id: unknown) {
     const r = existe(await repo.apoyo(idPositivo(id)));
     propietario(a, r.beneficiario_usuario_id);

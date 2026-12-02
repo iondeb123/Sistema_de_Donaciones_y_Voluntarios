@@ -220,6 +220,47 @@ FROM (VALUES
 ) v(id_solicitud,administrador_id,estado,observaciones,fecha)
 WHERE NOT EXISTS (SELECT 1 FROM evaluacion_ayuda e WHERE e.id_solicitud=v.id_solicitud);
 
+-- Asignaciones adicionales para probar el selector de inventario en vinculaciones.
+-- Las cantidades nuevas no superan los saldos no asignados de cada donación.
+INSERT INTO asignacion_donacion
+  (donacion_id,beneficiario_usuario_id,solicitud_ayuda_id,cantidad,
+   fecha_asignacion,administrador_usuario_id,estado,observaciones)
+SELECT v.donacion_id,v.beneficiario_usuario_id,v.solicitud_ayuda_id,v.cantidad,
+       now(),1,'ACTIVA',v.observaciones
+FROM (VALUES
+  (1,5,3,4.00::numeric,'Demo: arroz para solicitud alimentaria del Comedor Esperanza.'),
+  (1,17,12,4.00::numeric,'Demo: arroz para solicitud alimentaria familiar.'),
+  (1,21,19,4.00::numeric,'Demo: arroz para solicitud alimentaria de Adrian.'),
+  (1,3,1,4.00::numeric,'Demo: arroz como complemento de la solicitud de salud.'),
+  (1,6,7,4.00::numeric,'Demo: arroz de apoyo complementario.'),
+  (2,3,15,4.00::numeric,'Demo: chompas como apoyo comunitario complementario.'),
+  (2,17,12,4.00::numeric,'Demo: chompas para grupo familiar.'),
+  (2,6,7,4.00::numeric,'Demo: chompas de abrigo como apoyo complementario.'),
+  (6,3,15,4.00::numeric,'Demo: frazadas para apoyo comunitario.'),
+  (6,17,12,4.00::numeric,'Demo: frazadas para grupo familiar.'),
+  (6,6,7,4.00::numeric,'Demo: frazadas como apoyo complementario de salud.')
+) AS v(donacion_id,beneficiario_usuario_id,solicitud_ayuda_id,cantidad,observaciones)
+WHERE EXISTS (
+  SELECT 1 FROM solicitud_ayuda s
+  JOIN beneficiario b ON b.id_usuario=s.beneficiario_usuario_id
+  JOIN usuario u ON u.id_usuario=b.id_usuario
+  WHERE s.id_solicitud=v.solicitud_ayuda_id
+    AND s.beneficiario_usuario_id=v.beneficiario_usuario_id
+    AND s.estado='Aprobada' AND b.estado='Verificado' AND u.estado='Activo'
+)
+AND NOT EXISTS (
+  SELECT 1 FROM asignacion_donacion a
+  WHERE a.donacion_id=v.donacion_id
+    AND a.beneficiario_usuario_id=v.beneficiario_usuario_id
+    AND a.solicitud_ayuda_id=v.solicitud_ayuda_id
+    AND a.observaciones=v.observaciones
+);
+
+SELECT setval(
+  pg_get_serial_sequence('asignacion_donacion','id_asignacion'),
+  GREATEST(COALESCE((SELECT MAX(id_asignacion) FROM asignacion_donacion),1),1)
+);
+
 -- Apoyos adicionales con estados diversos.
 INSERT INTO apoya_a
   (id_apoyo,id_solicitud,beneficiario_usuario_id,id_campana,id_actividad,tipo_apoyo,descripcion,

@@ -61,6 +61,15 @@ test(
           fs.readFileSync(
             path.resolve(
               __dirname,
+              '../../database/migraciones/14_beneficiario_historial_revision.sql',
+            ),
+            'utf8',
+          ),
+        );
+        await seed.query(
+          fs.readFileSync(
+            path.resolve(
+              __dirname,
               '../database/migraciones/06_firma_recepcion_entrega.sql',
             ),
             'utf8',
@@ -141,6 +150,23 @@ test(
       const ficha = (await req('/ayudas/beneficiarios', admin)).data.find(
         (f) => f.id_usuario === 3,
       );
+      await t.test('historial unificado y limitado al beneficiario', async () => {
+        const adminHistory = await req('/ayudas/historial', admin);
+        const rosaHistory = await req('/ayudas/historial', rosa);
+        const hectorHistory = await req('/ayudas/historial', hector);
+        assert.equal(adminHistory.status, 200);
+        assert.equal(rosaHistory.status, 200);
+        assert.equal(hectorHistory.status, 200);
+        assert.ok(adminHistory.data.length > rosaHistory.data.length);
+        assert.ok(rosaHistory.data.length > 0);
+        assert.ok(
+          rosaHistory.data.every((event) => event.beneficiario_usuario_id === 3),
+        );
+        assert.ok(
+          hectorHistory.data.every((event) => event.beneficiario_usuario_id === 4),
+        );
+        assert.ok(rosaHistory.data.some((event) => event.tipo === 'ficha'));
+      });
       let nuevaFicha, solicitud, apoyo, adjunto;
       await t.test(
         'requiere autenticación y limita al beneficiario a su ficha',
@@ -299,6 +325,8 @@ test(
         assert.equal(r.status, 201, JSON.stringify(r.data));
         solicitud = r.data;
         assert.equal(solicitud.estado, 'Pendiente');
+        const history = await req('/ayudas/historial', rosa);
+        assert.ok(history.data.some((event) => event.tipo === 'solicitud'));
         assert.equal(
           (await req(`/ayudas/solicitudes/${solicitud.id_solicitud}`, hector))
             .status,
@@ -731,6 +759,12 @@ test(
           );
         },
       );
+      await t.test('historial incluye evaluaciones y eventos de entrega', async () => {
+        const history = await req('/ayudas/historial', admin);
+        assert.equal(history.status, 200);
+        assert.ok(history.data.some((event) => event.tipo === 'evaluacion'));
+        assert.ok(history.data.some((event) => event.tipo === 'apoyo'));
+      });
       await t.test(
         'adjunta y descarga el acta PDF aunque ya existan cinco fotografías',
         async () => {

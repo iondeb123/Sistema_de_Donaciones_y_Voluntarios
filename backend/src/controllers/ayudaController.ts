@@ -61,6 +61,9 @@ export const ayudaController = {
   apoyos: manejar(async (req, res) => {
     res.json(await s.apoyos(await actor(req)));
   }),
+  historial: manejar(async (req, res) => {
+    res.json(await s.historialModulo(await actor(req)));
+  }),
   apoyo: manejar(async (req, res) => {
     res.json(await s.detalleApoyo(await actor(req), req.params.id));
   }),

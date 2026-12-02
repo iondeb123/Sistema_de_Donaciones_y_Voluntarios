@@ -43,6 +43,7 @@ router.post(
 );
 router.get('/adjuntos/:id', c.descargar);
 router.get('/apoyos', c.apoyos);
+router.get('/historial', c.historial);
 router.post('/apoyos', c.crearApoyo);
 router.get('/apoyos/:id', c.apoyo);
 router.put('/apoyos/:id', c.editarApoyo);

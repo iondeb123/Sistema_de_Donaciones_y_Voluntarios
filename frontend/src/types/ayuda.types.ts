@@ -75,6 +75,15 @@ export interface EventoApoyo {
   actor_nombre: string;
   fecha: string;
 }
+export interface EventoHistorialAyuda {
+  tipo: 'ficha' | 'solicitud' | 'evaluacion' | 'adjunto' | 'apoyo';
+  fecha: string;
+  beneficiario_usuario_id: number;
+  codigo: string;
+  estado: string;
+  descripcion: string;
+  actor_nombre: string;
+}
 interface DetalleEntrega {
   id_actividad?: number | null;
   actividad_nombre?: string | null;
