@@ -40,6 +40,7 @@ test(
           '08_solicitudes_actividades.sql',
           '11_gestion_ayudas.sql',
           'migraciones/07_beneficiario_documentos_foto.sql',
+          'migraciones/08_foto_documento_complementario.sql',
         ])
           await seed.query(
             fs.readFileSync(
@@ -52,6 +53,15 @@ test(
             path.resolve(
               __dirname,
               '../../database/migraciones/04_beneficiarios_ayudas.sql',
+            ),
+            'utf8',
+          ),
+        );
+        await seed.query(
+          fs.readFileSync(
+            path.resolve(
+              __dirname,
+              '../database/migraciones/06_firma_recepcion_entrega.sql',
             ),
             'utf8',
           ),
@@ -191,6 +201,7 @@ test(
             documento: '987654321',
             correo: 'beneficiaria@example.test',
             password: 'Prueba123',
+            foto_perfil: `data:image/png;base64,${png.toString('base64')}`,
             tipo_documento_complementario: 'Carnet',
             documento_complementario: 'COMP-987654321',
             foto_documento_complementario: `data:image/png;base64,${png.toString('base64')}`,
@@ -238,6 +249,7 @@ test(
             documento: '987654323',
             correo: 'diego.ramirez@gmail.com',
             usuario_existente_id: 6,
+            foto_perfil: `data:image/png;base64,${png.toString('base64')}`,
           });
           assert.equal(r.status, 201, JSON.stringify(r.data));
           assert.equal(r.data.id_usuario, 6);

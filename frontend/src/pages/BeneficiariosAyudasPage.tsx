@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import { ayudaApi } from '../api/ayuda.api';
 import type {
   FichaBeneficiario,
@@ -27,6 +28,11 @@ const tabs: { id: Tab; titulo: string; personal: string }[] = [
   { id: 'entregas', titulo: 'Ayudas y entregas', personal: 'Mis ayudas' },
 ];
 export default function BeneficiariosAyudasPage() {
+  const { usuario } = useAuth();
+  const usuarioId = usuario?.id ?? null;
+  const identidad = usuario
+    ? `${usuario.id}:${usuario.roles.join('|')}`
+    : '';
   const [params, setParams] = useSearchParams();
   const tab = tabs.some((t) => t.id === params.get('seccion'))
     ? (params.get('seccion') as Tab)
@@ -79,13 +85,29 @@ export default function BeneficiariosAyudasPage() {
     } finally {
       if (turno === secuencia.current) setCargando(false);
     }
-  }, []);
+  }, [identidad]);
   useEffect(() => {
+    setCargando(true);
+    setAcceso(null);
+    setFichas([]);
+    setSolicitudes([]);
+    setApoyos([]);
+    setCatalogos({
+      tipos_ayuda: [],
+      actividades: [],
+      asignaciones: [],
+      campanas: [],
+      responsables: [],
+      usuarios: [],
+    });
+    setBeneficiarioInicial(null);
+    setBeneficiarioFiltro(null);
+    setSolicitudInicial(null);
     void cargar();
     return () => {
       secuencia.current++;
     };
-  }, [cargar]);
+  }, [cargar, usuarioId]);
   const cambiarTab = (t: Tab) => setParams({ seccion: t });
   if (cargando)
     return (
@@ -237,6 +259,7 @@ export default function BeneficiariosAyudasPage() {
                   fichas={fichas}
                   catalogos={catalogos}
                   admin={acceso.admin}
+                  actorId={acceso.id}
                   beneficiarioFiltro={beneficiarioFiltro}
                   onLimpiarFiltro={() => setBeneficiarioFiltro(null)}
                   beneficiarioInicial={beneficiarioInicial}

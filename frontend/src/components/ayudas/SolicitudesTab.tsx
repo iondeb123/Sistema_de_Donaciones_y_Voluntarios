@@ -27,6 +27,7 @@ interface Props {
   fichas: FichaBeneficiario[];
   catalogos: CatalogosAyuda;
   admin: boolean;
+  actorId: number;
   beneficiarioFiltro: number | null;
   onLimpiarFiltro: () => void;
   beneficiarioInicial: number | null;
@@ -46,6 +47,7 @@ export default function SolicitudesTab({
   fichas,
   catalogos,
   admin,
+  actorId,
   beneficiarioFiltro,
   onLimpiarFiltro,
   beneficiarioInicial,
@@ -85,10 +87,12 @@ export default function SolicitudesTab({
     setObservaciones('');
     setRevisada(false);
     setEvaluada(false);
+    setEsCampana(false);
   }
   function crear(id?: number) {
+    const titularId = admin ? (id ?? 0) : actorId;
     setSeleccion(null);
-    setDatos(nueva(id || (!admin ? fichas[0]?.id_usuario : 0)));
+    setDatos(nueva(titularId));
     setAbierta(true);
     setEdicion(true);
     limpiar();
@@ -118,12 +122,19 @@ export default function SolicitudesTab({
   }
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (!admin && actorId <= 0) {
+      setError('No se pudo identificar tu cuenta. Vuelve a iniciar sesión e inténtalo otra vez.');
+      return;
+    }
     setOcupado(true);
     setError('');
     try {
+      const datosSolicitud = admin
+        ? datos
+        : { ...datos, beneficiario_usuario_id: actorId };
       const s = await ayudaApi.guardarSolicitud(
         seleccion?.id_solicitud || null,
-        datos,
+        datosSolicitud,
       );
       setSeleccion(s);
       setDatos(s);
@@ -244,31 +255,43 @@ export default function SolicitudesTab({
           >
             <fieldset disabled={!edicion || ocupado} className="space-y-5">
               <div className="grid gap-5 sm:grid-cols-2">
-                <Campo titulo="Beneficiario *">
-                  <select
-                    className={claseInput}
-                    required
-                    disabled={!admin || !!seleccion}
-                    value={datos.beneficiario_usuario_id || ''}
-                    onChange={(e) =>
-                      cambiar('beneficiario_usuario_id', Number(e.target.value))
-                    }
-                  >
-                    <option value="">Selecciona una ficha</option>
-                    {fichas
-                      .filter(
-                        (f) =>
-                          (f.estado_cuenta === 'Activo' &&
-                            f.estado !== 'Rechazado') ||
-                          f.id_usuario === datos.beneficiario_usuario_id,
-                      )
-                      .map((f) => (
-                        <option key={f.id_usuario} value={f.id_usuario}>
-                          {f.nombre} {f.apellido} · {f.documento}
-                        </option>
-                      ))}
-                  </select>
-                </Campo>
+                {admin ? (
+                  <Campo titulo="Beneficiario *">
+                    <select
+                      className={claseInput}
+                      required
+                      disabled={!!seleccion}
+                      value={datos.beneficiario_usuario_id || ''}
+                      onChange={(e) =>
+                        cambiar('beneficiario_usuario_id', Number(e.target.value))
+                      }
+                    >
+                      <option value="">Selecciona una ficha</option>
+                      {fichas
+                        .filter(
+                          (f) =>
+                            (f.estado_cuenta === 'Activo' &&
+                              f.estado !== 'Rechazado') ||
+                            f.id_usuario === datos.beneficiario_usuario_id,
+                        )
+                        .map((f) => (
+                          <option key={f.id_usuario} value={f.id_usuario}>
+                            {f.nombre} {f.apellido} · {f.documento}
+                          </option>
+                        ))}
+                    </select>
+                  </Campo>
+                ) : (
+                  <div className="rounded-xl border border-border bg-surface p-4">
+                    <p className="text-xs text-text-subtle">Solicitud a nombre de</p>
+                    <p className="mt-1 font-semibold text-text">
+                      {f?.nombre} {f?.apellido}
+                    </p>
+                    <p className="mt-1 text-xs text-text-muted">
+                      Documento {f?.documento}
+                    </p>
+                  </div>
+                )}
                 <Campo titulo="Tipo de ayuda *">
                   <select
                     className={claseInput}
