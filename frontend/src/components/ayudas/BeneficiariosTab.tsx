@@ -28,6 +28,8 @@ interface Props {
   catalogos: CatalogosAyuda;
   admin: boolean;
   onActualizar: () => Promise<void>;
+  onVerSolicitudes: (id: number) => void;
+  onVerAyudas: (id: number) => void;
   onSolicitar: (id: number) => void;
 }
 const vacia: FichaDatos = {
@@ -54,6 +56,8 @@ export default function BeneficiariosTab({
   catalogos,
   admin,
   onActualizar,
+  onVerSolicitudes,
+  onVerAyudas,
   onSolicitar,
 }: Props) {
   const [seleccion, setSeleccion] = useState<FichaBeneficiario | null>(null);
@@ -708,6 +712,22 @@ export default function BeneficiariosTab({
                 <button className={btnSecundario} onClick={() => abrir(f)}>
                   Ver / editar ficha
                 </button>
+                {admin && f.estado === 'Verificado' && (
+                  <>
+                    <button
+                      className={btnSecundario}
+                      onClick={() => onVerSolicitudes(f.id_usuario)}
+                    >
+                      Ver solicitudes
+                    </button>
+                    <button
+                      className={btnSecundario}
+                      onClick={() => onVerAyudas(f.id_usuario)}
+                    >
+                      Ver ayudas recibidas
+                    </button>
+                  </>
+                )}
                 <button
                   className={btnPrimario}
                   disabled={

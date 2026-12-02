@@ -230,7 +230,8 @@ VALUES
   (6,12,17,3,19,'Canasta familiar','Preparación y entrega de alimentos para una familia numerosa.',10,'Entregada','2026-11-29','2026-11-29',1,30.00,'Kg','Villa Adela, El Alto',-16.4845,-68.1906,'María Poma'),
   (7,15,3,1,14,'Acompañamiento y aseo','Kit de aseo y acompañamiento comunitario para adulto mayor.',11,'Preparada','2026-12-01',NULL,2,8.00,'Unidad','Zona Max Paredes, La Paz',-16.5031,-68.1492,NULL),
   (8,16,4,5,12,'Material para vivienda','Materiales y herramientas para impermeabilización del techo.',10,'Pendiente','2026-12-05',NULL,1,10.00,'Unidad','Villa Fátima, La Paz',-16.5268,-68.1379,NULL),
-  (9,3,5,1,19,'Frutas y verduras','Entrega semanal de productos frescos al comedor infantil.',11,'Preparada','2026-12-02',NULL,1,40.00,'Kg','Comedor Esperanza, Achachicala',-16.5096,-68.1644,NULL)
+  (9,3,5,1,19,'Frutas y verduras','Entrega semanal de productos frescos al comedor infantil.',11,'Preparada','2026-12-02',NULL,1,40.00,'Kg','Comedor Esperanza, Achachicala',-16.5096,-68.1644,NULL),
+  (10,1,3,1,18,'Insumos de salud','Insumos complementarios para el tratamiento y seguimiento médico del adulto mayor.',10,'Pendiente','2026-12-04',NULL,1,6.00,'Unidad','Centro de Salud San José, La Paz',-16.5031,-68.1492,NULL)
 ON CONFLICT (id_apoyo) DO UPDATE SET
   id_solicitud=EXCLUDED.id_solicitud,
   beneficiario_usuario_id=EXCLUDED.beneficiario_usuario_id,
@@ -259,7 +260,8 @@ SELECT * FROM (VALUES
   (6,10,'Entregada','Canasta entregada directamente a la familia.'),
   (7,11,'Preparada','Kit de aseo preparado y visita comunitaria coordinada.'),
   (8,1,'Pendiente','Materiales solicitados a revisión técnica.'),
-  (9,11,'Preparada','Productos frescos seleccionados y listos para transporte.')
+  (9,11,'Preparada','Productos frescos seleccionados y listos para transporte.'),
+  (10,1,'Pendiente','Apoyo complementario registrado y pendiente de coordinación.')
 ) v(id_apoyo,actor_id,estado,descripcion)
 WHERE NOT EXISTS (
   SELECT 1 FROM apoyo_historial h

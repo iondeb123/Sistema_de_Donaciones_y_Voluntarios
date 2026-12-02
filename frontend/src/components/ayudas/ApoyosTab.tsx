@@ -30,6 +30,8 @@ interface Props {
   solicitudes: SolicitudAyuda[];
   catalogos: CatalogosAyuda;
   admin: boolean;
+  beneficiarioFiltro: number | null;
+  onLimpiarFiltro: () => void;
   solicitudInicial: SolicitudAyuda | null;
   onConsumir: () => void;
   onActualizar: () => Promise<void>;
@@ -49,6 +51,8 @@ export default function ApoyosTab({
   solicitudes,
   catalogos,
   admin,
+  beneficiarioFiltro,
+  onLimpiarFiltro,
   solicitudInicial,
   onConsumir,
   onActualizar,
@@ -66,6 +70,12 @@ export default function ApoyosTab({
     [estado, setEstado] = useState(''),
     [pagina, setPagina] = useState(1);
   const toast = useToast();
+  useEffect(() => {
+    setBusqueda('');
+    setEstado('');
+    setActividadFiltro('');
+    setPagina(1);
+  }, [beneficiarioFiltro]);
   function crear(s?: SolicitudAyuda) {
     setSeleccion(null);
     setDatos({
@@ -163,6 +173,9 @@ export default function ApoyosTab({
   const entregada = seleccion?.estado === 'Entregada';
   const filtrados = apoyos.filter(
     (a) =>
+      (beneficiarioFiltro === null ||
+        (a.beneficiario_usuario_id === beneficiarioFiltro &&
+          a.estado === 'Entregada')) &&
       (!estado || a.estado === estado) &&
       (!actividadFiltro ||
         String(a.id_actividad ?? 'historica') === actividadFiltro) &&
@@ -677,6 +690,15 @@ export default function ApoyosTab({
         )}
       </div>
       {error && <Aviso error>{error}</Aviso>}
+      {beneficiarioFiltro !== null && (
+        <Aviso>
+          Ayudas entregadas a{' '}
+          {solicitudes.find((s) => s.beneficiario_usuario_id === beneficiarioFiltro)?.beneficiario_nombre || 'este beneficiario'}.
+          <button className="ml-2 font-bold underline" onClick={onLimpiarFiltro}>
+            Mostrar todas
+          </button>
+        </Aviso>
+      )}
       <Panel titulo="Buscar ayudas">
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo titulo="Beneficiario, documento o apoyo">

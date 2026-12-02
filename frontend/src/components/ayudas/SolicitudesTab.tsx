@@ -27,6 +27,8 @@ interface Props {
   fichas: FichaBeneficiario[];
   catalogos: CatalogosAyuda;
   admin: boolean;
+  beneficiarioFiltro: number | null;
+  onLimpiarFiltro: () => void;
   beneficiarioInicial: number | null;
   onConsumir: () => void;
   onActualizar: () => Promise<void>;
@@ -44,6 +46,8 @@ export default function SolicitudesTab({
   fichas,
   catalogos,
   admin,
+  beneficiarioFiltro,
+  onLimpiarFiltro,
   beneficiarioInicial,
   onConsumir,
   onActualizar,
@@ -67,6 +71,12 @@ export default function SolicitudesTab({
     [evaluada, setEvaluada] = useState(false),
     [esCampana, setEsCampana] = useState(false);
   const toast = useToast();
+  useEffect(() => {
+    setBusqueda('');
+    setEstado('');
+    setPrioridad('');
+    setPagina(1);
+  }, [beneficiarioFiltro]);
   function limpiar() {
     setError('');
     setArchivos([]);
@@ -179,6 +189,8 @@ export default function SolicitudesTab({
   const f = fichas.find((f) => f.id_usuario === datos.beneficiario_usuario_id);
   const filtradas = solicitudes.filter(
     (s) =>
+      (beneficiarioFiltro === null ||
+        s.beneficiario_usuario_id === beneficiarioFiltro) &&
       (!estado || s.estado === estado) &&
       (!prioridad || s.prioridad === prioridad) &&
       `${s.codigo} ${s.beneficiario_nombre} ${s.documento} ${s.descripcion}`
@@ -641,6 +653,15 @@ export default function SolicitudesTab({
         </button>
       </div>
       {error && <Aviso error>{error}</Aviso>}
+      {beneficiarioFiltro !== null && (
+        <Aviso>
+          Solicitudes de {fichas.find((f) => f.id_usuario === beneficiarioFiltro)?.nombre}{' '}
+          {fichas.find((f) => f.id_usuario === beneficiarioFiltro)?.apellido}.
+          <button className="ml-2 font-bold underline" onClick={onLimpiarFiltro}>
+            Mostrar todas
+          </button>
+        </Aviso>
+      )}
       <Panel titulo="Buscar solicitudes">
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo titulo="Código, beneficiario o necesidad">

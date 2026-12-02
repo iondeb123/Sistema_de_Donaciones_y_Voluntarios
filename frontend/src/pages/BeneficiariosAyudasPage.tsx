@@ -50,6 +50,7 @@ export default function BeneficiariosAyudasPage() {
   const [beneficiarioInicial, setBeneficiarioInicial] = useState<number | null>(
       null,
     ),
+    [beneficiarioFiltro, setBeneficiarioFiltro] = useState<number | null>(null),
     [solicitudInicial, setSolicitudInicial] = useState<SolicitudAyuda | null>(
       null,
     );
@@ -216,6 +217,14 @@ export default function BeneficiariosAyudasPage() {
                   catalogos={catalogos}
                   admin={acceso.admin}
                   onActualizar={cargar}
+                  onVerSolicitudes={(id) => {
+                    setBeneficiarioFiltro(id);
+                    cambiarTab('solicitudes');
+                  }}
+                  onVerAyudas={(id) => {
+                    setBeneficiarioFiltro(id);
+                    cambiarTab('entregas');
+                  }}
                   onSolicitar={(id) => {
                     setBeneficiarioInicial(id);
                     cambiarTab('solicitudes');
@@ -228,6 +237,8 @@ export default function BeneficiariosAyudasPage() {
                   fichas={fichas}
                   catalogos={catalogos}
                   admin={acceso.admin}
+                  beneficiarioFiltro={beneficiarioFiltro}
+                  onLimpiarFiltro={() => setBeneficiarioFiltro(null)}
                   beneficiarioInicial={beneficiarioInicial}
                   onConsumir={() => setBeneficiarioInicial(null)}
                   onActualizar={cargar}
@@ -243,6 +254,8 @@ export default function BeneficiariosAyudasPage() {
                   solicitudes={solicitudes}
                   catalogos={catalogos}
                   admin={acceso.admin}
+                  beneficiarioFiltro={beneficiarioFiltro}
+                  onLimpiarFiltro={() => setBeneficiarioFiltro(null)}
                   solicitudInicial={solicitudInicial}
                   onConsumir={() => setSolicitudInicial(null)}
                   onActualizar={cargar}
