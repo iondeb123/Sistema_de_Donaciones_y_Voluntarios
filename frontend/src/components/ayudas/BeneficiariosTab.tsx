@@ -47,6 +47,7 @@ const vacia: FichaDatos = {
   password: '',
   tipo_documento_complementario: null,
   documento_complementario: null,
+  foto_documento_complementario: null,
   foto_perfil: null,
 };
 export default function BeneficiariosTab({
@@ -73,6 +74,8 @@ export default function BeneficiariosTab({
     [guardado, setGuardado] = useState(false);
   const [fotoPerfil, setFotoPerfil] = useState<File | null>(null),
     [previewFoto, setPreviewFoto] = useState('');
+  const [fotoDocumentoComplementario, setFotoDocumentoComplementario] =
+    useState<File | null>(null);
   const [solicitudAsociar, setSolicitudAsociar] = useState<number | null>(null);
   const toast = useToast();
   const actualizar = (k: keyof FichaDatos, v: string | number | null) =>
@@ -87,6 +90,8 @@ export default function BeneficiariosTab({
             telefono: f.telefono || '',
             tipo_documento_complementario: f.tipo_documento_complementario ?? null,
             documento_complementario: f.documento_complementario ?? null,
+            foto_documento_complementario:
+              f.foto_documento_complementario ?? null,
             foto_perfil: f.foto_perfil ?? null,
           }
         : { ...vacia },
@@ -96,6 +101,7 @@ export default function BeneficiariosTab({
     setError('');
     setGuardado(false);
     setFotoPerfil(null);
+    setFotoDocumentoComplementario(null);
     setPreviewFoto(f?.foto_perfil || '');
     setSolicitudAsociar(null);
   };
@@ -113,18 +119,25 @@ export default function BeneficiariosTab({
     setGuardando(true);
     setError('');
     try {
-      let fotoPerfilBase64 = datos.foto_perfil;
-      if (fotoPerfil && !fotoPerfilBase64) {
-        fotoPerfilBase64 = await archivoABase64(fotoPerfil);
-      }
+      const fotoPerfilBase64 = fotoPerfil
+        ? await archivoABase64(fotoPerfil)
+        : datos.foto_perfil;
+      const fotoDocumentoBase64 = fotoDocumentoComplementario
+        ? await archivoABase64(fotoDocumentoComplementario)
+        : datos.foto_documento_complementario;
       const f = await ayudaApi.guardarFicha(
         seleccion?.id_usuario || null,
-        { ...datos, foto_perfil: fotoPerfilBase64 },
+        {
+          ...datos,
+          foto_perfil: fotoPerfilBase64,
+          foto_documento_complementario: fotoDocumentoBase64,
+        },
         solicitudAsociar || undefined,
       );
       setSeleccion(f);
       setDatos(f);
       setFotoPerfil(null);
+      setFotoDocumentoComplementario(null);
       setPreviewFoto(f.foto_perfil || '');
       setSolicitudAsociar(null);
       setGuardado(true);
@@ -272,12 +285,20 @@ export default function BeneficiariosTab({
                 <select
                   className={claseInput}
                   value={datos.tipo_documento_complementario || ''}
-                  onChange={(e) =>
-                    actualizar(
-                      'tipo_documento_complementario',
-                      e.target.value || null,
-                    )
-                  }
+                  onChange={(e) => {
+                    const valor = e.target.value || null;
+                    setDatos((actual) => ({
+                      ...actual,
+                      tipo_documento_complementario: valor,
+                      ...(valor
+                        ? {}
+                        : {
+                            documento_complementario: null,
+                            foto_documento_complementario: null,
+                          }),
+                    }));
+                    if (!valor) setFotoDocumentoComplementario(null);
+                  }}
                 >
                   <option value="">Selecciona un tipo</option>
                   {['Factura', 'Carnet', 'Otro'].map((v) => (
@@ -301,6 +322,52 @@ export default function BeneficiariosTab({
                   }
                   placeholder="Número de factura, carnet u otro"
                 />
+              </Campo>
+              <Campo
+                titulo="Foto del documento complementario"
+                ayuda="Opcional. JPG o PNG, hasta 5 MB."
+              >
+                <input
+                  className={claseInput}
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  disabled={guardando || !datos.tipo_documento_complementario}
+                  onChange={(e) => {
+                    const archivo = e.target.files?.[0];
+                    if (!archivo) return;
+                    if (
+                      !['image/jpeg', 'image/png'].includes(archivo.type) ||
+                      archivo.size > 5 * 1024 * 1024
+                    ) {
+                      setError('Selecciona una imagen JPG o PNG de máximo 5 MB.');
+                      e.target.value = '';
+                      return;
+                    }
+                    setError('');
+                    setFotoDocumentoComplementario(archivo);
+                    const lector = new FileReader();
+                    lector.onload = () =>
+                      actualizar(
+                        'foto_documento_complementario',
+                        lector.result as string,
+                      );
+                    lector.readAsDataURL(archivo);
+                  }}
+                />
+                {datos.foto_documento_complementario && (
+                  <div className="mt-2 w-fit rounded-xl border border-border bg-surface p-2">
+                    <img
+                      src={datos.foto_documento_complementario}
+                      alt="Vista previa del documento complementario"
+                      className="max-h-40 max-w-full object-contain"
+                    />
+                  </div>
+                )}
+                {!datos.tipo_documento_complementario && (
+                  <p className="mt-1 text-xs text-text-subtle">
+                    Selecciona primero el tipo de documento complementario.
+                  </p>
+                )}
               </Campo>
               <Campo titulo="Nombres *">
                 <input
@@ -660,6 +727,13 @@ export default function BeneficiariosTab({
                       {f.tipo_documento_complementario}:{' '}
                       {f.documento_complementario}
                     </dd>
+                    {f.foto_documento_complementario && (
+                      <img
+                        src={f.foto_documento_complementario}
+                        alt="Documento complementario del beneficiario"
+                        className="mt-2 max-h-24 max-w-40 rounded-lg border border-border object-contain"
+                      />
+                    )}
                   </div>
                 )}
                 <div>

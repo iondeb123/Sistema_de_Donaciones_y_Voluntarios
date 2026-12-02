@@ -16,6 +16,7 @@ export interface FichaBeneficiario {
   estado_cuenta: string;
   tipo_documento_complementario?: string | null;
   documento_complementario?: string | null;
+  foto_documento_complementario?: string | null;
   foto_perfil?: string | null;
 }
 export type FichaDatos = Omit<

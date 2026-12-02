@@ -7,7 +7,8 @@ import type {
 } from '../models/ayudaModel';
 
 const fichaSQL = `SELECT b.*, COALESCE(f.tipo_documento,CASE WHEN b.tipo_beneficiario='Institucion' THEN 'NIT' ELSE 'CI' END) AS tipo_documento,
-  f.tipo_documento_complementario, f.documento_complementario, f.foto_perfil,
+  f.tipo_documento_complementario, f.documento_complementario,
+  f.foto_documento_complementario, f.foto_perfil,
   u.nombre, u.apellido, u.correo, u.telefono, u.estado AS estado_cuenta
   FROM beneficiario b JOIN usuario u USING (id_usuario) LEFT JOIN beneficiario_ayuda_ficha f USING(id_usuario)`;
 const solicitudSQL = `SELECT s.*, 'SOL-' || lpad(s.id_solicitud::text,6,'0') AS codigo,
@@ -134,18 +135,20 @@ export const ayudaRepository = {
     await c.query(
       `INSERT INTO beneficiario_ayuda_ficha(
         id_usuario, tipo_documento, tipo_documento_complementario,
-        documento_complementario, foto_perfil
-      ) VALUES($1,$2,$3,$4,$5)
+        documento_complementario, foto_documento_complementario, foto_perfil
+      ) VALUES($1,$2,$3,$4,$5,$6)
       ON CONFLICT(id_usuario) DO UPDATE SET
         tipo_documento=EXCLUDED.tipo_documento,
         tipo_documento_complementario=EXCLUDED.tipo_documento_complementario,
         documento_complementario=EXCLUDED.documento_complementario,
+        foto_documento_complementario=EXCLUDED.foto_documento_complementario,
         foto_perfil=EXCLUDED.foto_perfil`,
       [
         id,
         d.tipo_documento,
         d.tipo_documento_complementario ?? null,
         d.documento_complementario ?? null,
+        d.foto_documento_complementario ?? null,
         d.foto_perfil ?? null,
       ],
     );

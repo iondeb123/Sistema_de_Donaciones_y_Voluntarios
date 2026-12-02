@@ -191,10 +191,17 @@ test(
             documento: '987654321',
             correo: 'beneficiaria@example.test',
             password: 'Prueba123',
+            tipo_documento_complementario: 'Carnet',
+            documento_complementario: 'COMP-987654321',
+            foto_documento_complementario: `data:image/png;base64,${png.toString('base64')}`,
           });
           assert.equal(r.status, 201, JSON.stringify(r.data));
           nuevaFicha = r.data;
           assert.equal(nuevaFicha.estado, 'Verificado');
+          assert.equal(
+            nuevaFicha.foto_documento_complementario,
+            `data:image/png;base64,${png.toString('base64')}`,
+          );
           const token = await login('beneficiaria@example.test', 'Prueba123');
           const edit = await req(
             `/ayudas/beneficiarios/${nuevaFicha.id_usuario}`,
@@ -204,6 +211,10 @@ test(
           );
           assert.equal(edit.status, 200, JSON.stringify(edit.data));
           assert.equal(edit.data.estado, 'Pendiente');
+          assert.equal(
+            edit.data.foto_documento_complementario,
+            nuevaFicha.foto_documento_complementario,
+          );
           assert.equal(
             (
               await req(

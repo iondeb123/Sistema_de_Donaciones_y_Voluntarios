@@ -240,6 +240,7 @@ export default function ApoyosTab({
                   : 0
           }
         />
+        {admin ? (
         <form onSubmit={guardar} className="space-y-5">
           <Panel
             titulo="Solicitud aprobada"
@@ -600,6 +601,73 @@ export default function ApoyosTab({
             </div>
           )}
         </form>
+        ) : seleccion ? (
+          <Panel
+            titulo="Detalle de la ayuda"
+            descripcion="Información de tu apoyo y el estado de su entrega."
+          >
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-text-subtle">Solicitud</dt>
+                <dd className="mt-1 font-medium text-text">
+                  {seleccion.solicitud_codigo} · {solicitud?.tipo_ayuda ?? 'Ayuda solicitada'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-text-subtle">Estado</dt>
+                <dd className="mt-1"><Estado valor={seleccion.estado} /></dd>
+              </div>
+              <div>
+                <dt className="text-xs text-text-subtle">Tipo de apoyo</dt>
+                <dd className="mt-1 font-medium text-text">{seleccion.tipo_apoyo}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-text-subtle">Cantidad</dt>
+                <dd className="mt-1 font-medium text-text">
+                  {seleccion.cantidad
+                    ? `${seleccion.cantidad} ${seleccion.unidad ?? ''}`
+                    : 'No especificada'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-text-subtle">Actividad o campaña</dt>
+                <dd className="mt-1 font-medium text-text">
+                  {seleccion.actividad_nombre ?? seleccion.campana_nombre ?? 'Sin actividad asociada'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-text-subtle">Responsable</dt>
+                <dd className="mt-1 font-medium text-text">{seleccion.responsable_nombre}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-text-subtle">Lugar de entrega</dt>
+                <dd className="mt-1 font-medium text-text">{seleccion.lugar_entrega ?? 'Por coordinar'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-text-subtle">Fecha programada</dt>
+                <dd className="mt-1 font-medium text-text">{fechaCorta(seleccion.fecha_programada)}</dd>
+              </div>
+              {seleccion.estado === 'Entregada' && (
+                <>
+                  <div>
+                    <dt className="text-xs text-text-subtle">Fecha de entrega</dt>
+                    <dd className="mt-1 font-medium text-text">{fechaCorta(seleccion.fecha_entrega)}</dd>
+                  </div>
+                  {seleccion.firma_recepcion && (
+                    <div>
+                      <dt className="text-xs text-text-subtle">Recepción</dt>
+                      <dd className="mt-1 font-medium text-text">{seleccion.firma_recepcion}</dd>
+                    </div>
+                  )}
+                </>
+              )}
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-text-subtle">Descripción</dt>
+                <dd className="mt-1 whitespace-pre-wrap text-sm text-text">{seleccion.descripcion}</dd>
+              </div>
+            </dl>
+          </Panel>
+        ) : null}
         {seleccion && (
           <EvidenciasEntrega
             key={seleccion.id_apoyo}

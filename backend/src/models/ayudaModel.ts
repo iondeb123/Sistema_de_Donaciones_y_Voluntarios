@@ -18,6 +18,7 @@ export interface FichaBeneficiario {
   estado: string;
   tipo_documento_complementario?: string | null;
   documento_complementario?: string | null;
+  foto_documento_complementario?: string | null;
   foto_perfil?: string | null;
 }
 export interface SolicitudCrear {

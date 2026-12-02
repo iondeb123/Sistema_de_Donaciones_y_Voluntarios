@@ -111,6 +111,30 @@ export function validarFicha(
       400,
     );
 
+  let fotoDocumentoComplementario: string | null = null;
+  if (b.foto_documento_complementario !== undefined && b.foto_documento_complementario !== null) {
+    fotoDocumentoComplementario = texto(
+      b.foto_documento_complementario,
+      'Foto del documento complementario',
+      1,
+      7_000_000,
+    );
+    const [cabecera, base64 = ''] = fotoDocumentoComplementario.split(',', 2);
+    const mime = cabecera.slice(5).split(';')[0];
+    const bytes = Math.floor((base64.length * 3) / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0);
+    if (
+      !cabecera.startsWith('data:') ||
+      !cabecera.endsWith(';base64') ||
+      !['image/jpeg', 'image/png'].includes(mime) ||
+      !base64 ||
+      bytes > 5 * 1024 * 1024
+    )
+      throw new AppError(
+        'La foto del documento complementario debe ser JPG o PNG y no superar 5 MB.',
+        400,
+      );
+  }
+
   let fotoPerfil: string | null = null;
   if (b.foto_perfil !== undefined && b.foto_perfil !== null) {
     fotoPerfil = texto(b.foto_perfil, 'Foto de perfil', 1, 2000000);
@@ -158,6 +182,7 @@ export function validarFicha(
     ),
     tipo_documento_complementario: tipoDocComp,
     documento_complementario: docComp,
+    foto_documento_complementario: fotoDocumentoComplementario,
     foto_perfil: fotoPerfil,
   };
 }

@@ -38,7 +38,7 @@ La migración `database/migraciones/04_beneficiarios_ayudas.sql` es aditiva y re
 
 | Tabla | Contenido |
 |---|---|
-| `beneficiario_ayuda_ficha` | Tipo de documento complementario, vinculado a la ficha existente |
+| `beneficiario_ayuda_ficha` | Tipo, número e imagen privada opcional del documento complementario, además de la foto de perfil |
 | `solicitud_ayuda` | Petición, beneficiario, prioridad, estado y versión |
 | `evaluacion_ayuda` | Resoluciones, observaciones, administrador y fecha |
 | `apoya_a` | Vínculo solicitud–campaña–beneficiario y datos de entrega |
@@ -58,6 +58,12 @@ La fotografía de entrega se incorpora con la migración aditiva `05_evidencias_
 
 ```powershell
 docker compose exec -T db psql -U admin -d bd_donaciones_voluntariado -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migraciones/05_evidencias_entrega.sql
+```
+
+La imagen opcional del documento complementario se incorpora con `08_foto_documento_complementario.sql`. Acepta JPG/PNG de hasta 5 MB y se guarda como dato privado de la ficha. Para una base existente:
+
+```powershell
+docker compose exec -T db psql -U admin -d bd_donaciones_voluntariado -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migraciones/08_foto_documento_complementario.sql
 ```
 
 ## API

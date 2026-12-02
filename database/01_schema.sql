@@ -941,7 +941,8 @@ EXECUTE FUNCTION registrar_historial_voluntario_estado();
 -- Extensión propia del módulo; no cambia las tablas ni flujos anteriores.
 CREATE TABLE IF NOT EXISTS beneficiario_ayuda_ficha (
     id_usuario INT PRIMARY KEY REFERENCES beneficiario(id_usuario),
-    tipo_documento VARCHAR(25) NOT NULL CHECK (tipo_documento IN ('CI','NIT','Pasaporte','Personeria juridica'))
+    tipo_documento VARCHAR(25) NOT NULL CHECK (tipo_documento IN ('CI','NIT','Pasaporte','Personeria juridica')),
+    foto_documento_complementario TEXT
 );
 
 CREATE TABLE IF NOT EXISTS solicitud_ayuda (
