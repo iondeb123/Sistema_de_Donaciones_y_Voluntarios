@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { incidenciaRepository } from '../repositories/incidenciaRepository';
 
-const verificarToken = (req: Request, res: Response, next: NextFunction) => {
+const verificarToken = async (req: Request, res: Response, next: NextFunction) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
 
@@ -11,10 +12,9 @@ const verificarToken = (req: Request, res: Response, next: NextFunction) => {
         });
     }
 
+    let decodificado: string | jwt.JwtPayload;
     try {
-        const decodificado = jwt.verify(token, process.env.JWT_SECRET as string);
-        (req as any).usuario = decodificado;
-        next();
+        decodificado = jwt.verify(token, process.env.JWT_SECRET as string);
     } catch (error: any) {
         if (error.name === 'TokenExpiredError') {
             return res.status(401).json({
@@ -24,6 +24,21 @@ const verificarToken = (req: Request, res: Response, next: NextFunction) => {
         return res.status(403).json({
             error: 'Token inválido o corrupto.'
         });
+    }
+    const idUsuario = Number(typeof decodificado === 'string' ? NaN : decodificado.id_usuario ?? decodificado.id);
+    if (!Number.isSafeInteger(idUsuario) || idUsuario < 1) {
+        return res.status(401).json({ error: 'Token inválido o corrupto.' });
+    }
+    try {
+        if (await incidenciaRepository.tieneRestriccionActiva(idUsuario)) {
+            return res.status(403).json({
+                error: 'El acceso a la cuenta está restringido tras una revisión administrativa. Contacta al soporte de la organización.'
+            });
+        }
+        (req as any).usuario = decodificado;
+        return next();
+    } catch (error) {
+        return next(error);
     }
 };
 

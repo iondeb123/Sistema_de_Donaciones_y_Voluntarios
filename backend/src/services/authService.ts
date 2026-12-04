@@ -9,6 +9,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 
 import { usuarioRepository } from '../repositories/usuarioRepository';
+import { incidenciaRepository } from '../repositories/incidenciaRepository';
 import { emailService } from './emailService';
 import { AppError } from '../utils/AppError';
 import {
@@ -159,6 +160,12 @@ export const authService = {
       : contraseña === hash; // compatibilidad con texto plano legado
 
     if (!ok) throw new AppError('Credenciales inválidas', 401);
+    if (await incidenciaRepository.tieneRestriccionActiva(usuario.id_usuario)) {
+      throw new AppError(
+        'El acceso a la cuenta está restringido tras una revisión administrativa. Contacta al soporte de la organización.',
+        403,
+      );
+    }
 
     const token = firmarToken(usuario);
     return {
@@ -186,6 +193,12 @@ export const authService = {
     const usuario = await usuarioRepository.obtenerPorId(id_usuario);
     if (!usuario) throw new AppError('La cuenta no está disponible.', 401);
     if (usuario.estado !== 'Activo') throw new AppError('La cuenta está inactiva.', 403);
+    if (await incidenciaRepository.tieneRestriccionActiva(id_usuario)) {
+      throw new AppError(
+        'El acceso a la cuenta está restringido tras una revisión administrativa. Contacta al soporte de la organización.',
+        403,
+      );
+    }
     return {
       token: firmarToken(usuario),
       usuario: {

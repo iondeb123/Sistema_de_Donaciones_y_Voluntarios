@@ -8,18 +8,20 @@ import type {
   ApoyoAyuda,
   CatalogosAyuda,
   EventoHistorialAyuda,
+  IncidenciaBeneficiario,
 } from '../types/ayuda.types';
 import BeneficiariosTab from '../components/ayudas/BeneficiariosTab';
 import SolicitudesTab from '../components/ayudas/SolicitudesTab';
 import ApoyosTab from '../components/ayudas/ApoyosTab';
 import HistorialTab from '../components/ayudas/HistorialTab';
+import IncidenciasTab from '../components/ayudas/IncidenciasTab';
 import {
   Aviso,
   btnSecundario,
   mensajeError,
 } from '../components/ayudas/Compartidos';
 
-type Tab = 'beneficiarios' | 'solicitudes' | 'entregas' | 'historial';
+type Tab = 'beneficiarios' | 'solicitudes' | 'entregas' | 'historial' | 'incidencias';
 const tabs: { id: Tab; titulo: string; personal: string }[] = [
   { id: 'beneficiarios', titulo: 'Beneficiarios', personal: 'Mi ficha' },
   {
@@ -29,6 +31,7 @@ const tabs: { id: Tab; titulo: string; personal: string }[] = [
   },
   { id: 'entregas', titulo: 'Ayudas y entregas', personal: 'Mis ayudas' },
   { id: 'historial', titulo: 'Historial', personal: 'Historial' },
+  { id: 'incidencias', titulo: 'Incidencias', personal: 'Incidencias' },
 ];
 export default function BeneficiariosAyudasPage() {
   const { usuario } = useAuth();
@@ -37,9 +40,6 @@ export default function BeneficiariosAyudasPage() {
     ? `${usuario.id}:${usuario.roles.join('|')}`
     : '';
   const [params, setParams] = useSearchParams();
-  const tab = tabs.some((t) => t.id === params.get('seccion'))
-    ? (params.get('seccion') as Tab)
-    : 'beneficiarios';
   const [acceso, setAcceso] = useState<{
     id: number;
     admin: boolean;
@@ -48,7 +48,8 @@ export default function BeneficiariosAyudasPage() {
   const [fichas, setFichas] = useState<FichaBeneficiario[]>([]),
     [solicitudes, setSolicitudes] = useState<SolicitudAyuda[]>([]),
     [apoyos, setApoyos] = useState<ApoyoAyuda[]>([]),
-    [eventosHistorial, setEventosHistorial] = useState<EventoHistorialAyuda[]>([]);
+    [eventosHistorial, setEventosHistorial] = useState<EventoHistorialAyuda[]>([]),
+    [incidencias, setIncidencias] = useState<IncidenciaBeneficiario[]>([]);
   const [catalogos, setCatalogos] = useState<CatalogosAyuda>({
     tipos_ayuda: [],
     actividades: [], asignaciones: [], campanas: [],
@@ -64,6 +65,10 @@ export default function BeneficiariosAyudasPage() {
     [solicitudInicial, setSolicitudInicial] = useState<SolicitudAyuda | null>(
       null,
     );
+  const tabsVisibles = acceso?.admin ? tabs : tabs.filter((item) => item.id !== 'incidencias');
+  const tab = tabsVisibles.some((item) => item.id === params.get('seccion'))
+    ? (params.get('seccion') as Tab)
+    : 'beneficiarios';
   const secuencia = useRef(0);
   const cargar = useCallback(async () => {
     const turno = ++secuencia.current;
@@ -73,12 +78,13 @@ export default function BeneficiariosAyudasPage() {
       if (turno !== secuencia.current) return;
       setAcceso(a);
       if (!a.admin && !a.beneficiario) return;
-      const [f, s, p, c, h] = await Promise.all([
+      const [f, s, p, c, h, i] = await Promise.all([
         ayudaApi.fichas(),
         ayudaApi.solicitudes(),
         ayudaApi.apoyos(),
         ayudaApi.catalogos(),
         ayudaApi.historial(),
+        a.admin ? ayudaApi.incidencias() : Promise.resolve([]),
       ]);
       if (turno !== secuencia.current) return;
       setFichas(f);
@@ -86,6 +92,7 @@ export default function BeneficiariosAyudasPage() {
       setApoyos(p);
       setCatalogos(c);
       setEventosHistorial(h);
+      setIncidencias(i);
     } catch (e) {
       if (turno === secuencia.current) setError(mensajeError(e));
     } finally {
@@ -99,6 +106,7 @@ export default function BeneficiariosAyudasPage() {
     setSolicitudes([]);
     setApoyos([]);
       setEventosHistorial([]);
+      setIncidencias([]);
     setCatalogos({
       tipos_ayuda: [],
       actividades: [],
@@ -200,7 +208,7 @@ export default function BeneficiariosAyudasPage() {
               aria-label="Secciones de beneficiarios y ayudas"
               className="flex gap-1 overflow-x-auto rounded-2xl border border-border bg-surface p-1"
             >
-              {tabs.map((t, i) => (
+              {tabsVisibles.map((t, i) => (
                 <button
                   key={t.id}
                   role="tab"
@@ -217,14 +225,14 @@ export default function BeneficiariosAyudasPage() {
                         e.key === 'Home'
                           ? 0
                           : e.key === 'End'
-                            ? tabs.length - 1
+                            ? tabsVisibles.length - 1
                             : (i +
                                 (e.key === 'ArrowRight' ? 1 : -1) +
-                                tabs.length) %
-                              tabs.length;
-                      cambiarTab(tabs[next].id);
+                                tabsVisibles.length) %
+                              tabsVisibles.length;
+                      cambiarTab(tabsVisibles[next].id);
                       document
-                        .getElementById(`ayudas-tab-${tabs[next].id}`)
+                        .getElementById(`ayudas-tab-${tabsVisibles[next].id}`)
                         ?.focus();
                     }
                   }}
@@ -296,6 +304,14 @@ export default function BeneficiariosAyudasPage() {
                   eventos={eventosHistorial}
                   fichas={fichas}
                   admin={acceso.admin}
+                />
+              )}
+              {tab === 'incidencias' && acceso.admin && (
+                <IncidenciasTab
+                  incidencias={incidencias}
+                  fichas={fichas}
+                  adminId={acceso.id}
+                  onActualizar={cargar}
                 />
               )}
             </div>

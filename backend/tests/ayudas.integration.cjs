@@ -41,6 +41,8 @@ test(
           '11_gestion_ayudas.sql',
           'migraciones/07_beneficiario_documentos_foto.sql',
           'migraciones/08_foto_documento_complementario.sql',
+          'migraciones/14_beneficiario_historial_revision.sql',
+          'migraciones/15_beneficiario_incidencias.sql',
         ])
           await seed.query(
             fs.readFileSync(
@@ -167,6 +169,50 @@ test(
         );
         assert.ok(rosaHistory.data.some((event) => event.tipo === 'ficha'));
       });
+      await t.test(
+        'incidencias: pendiente no bloquea, otro administrador restringe y levanta',
+        async () => {
+          assert.equal((await req('/ayudas/incidencias', rosa)).status, 403);
+          const creada = await req('/ayudas/incidencias', admin, 'POST', {
+            beneficiario_usuario_id: 3,
+            categoria: 'Datos inconsistentes',
+            descripcion: 'Prueba temporal de inconsistencia sin confirmar una acusación.',
+            referencia: 'PRUEBA-INTEGRACION-INCIDENCIA',
+          });
+          assert.equal(creada.status, 201, JSON.stringify(creada.data));
+          assert.equal(creada.data.estado, 'Pendiente');
+
+          await login('rosa.chambi@gmail.com');
+          const admin2 = await login('jorge.admin@donacionesbo.org');
+          const restringida = await req(
+            `/ayudas/incidencias/${creada.data.id_incidencia}/revisar`,
+            admin2,
+            'POST',
+            {
+              decision: 'Restringida',
+              resolucion: 'Se verifica el bloqueo temporal y su levantamiento posterior.',
+            },
+          );
+          assert.equal(restringida.status, 200, JSON.stringify(restringida.data));
+          assert.equal(restringida.data.estado, 'Restringida');
+
+          const loginRosaBloqueada = await req('/auth/login', null, 'POST', {
+            correo: 'rosa.chambi@gmail.com',
+            contraseña: 'Passw123',
+          });
+          assert.equal(loginRosaBloqueada.status, 403);
+
+          const levantada = await req(
+            `/ayudas/incidencias/${creada.data.id_incidencia}/levantar`,
+            admin2,
+            'POST',
+            { motivo: 'Prueba finalizada sin hallazgos; se restablece el acceso.' },
+          );
+          assert.equal(levantada.status, 200, JSON.stringify(levantada.data));
+          assert.equal(levantada.data.estado, 'Levantada');
+          await login('rosa.chambi@gmail.com');
+        },
+      );
       let nuevaFicha, solicitud, apoyo, adjunto;
       await t.test(
         'requiere autenticación y limita al beneficiario a su ficha',

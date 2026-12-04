@@ -64,6 +64,18 @@ export const ayudaController = {
   historial: manejar(async (req, res) => {
     res.json(await s.historialModulo(await actor(req)));
   }),
+  incidencias: manejar(async (req, res) => {
+    res.json(await s.incidencias(await actor(req)));
+  }),
+  crearIncidencia: manejar(async (req, res) => {
+    res.status(201).json(await s.crearIncidencia(await actor(req), req.body));
+  }),
+  revisarIncidencia: manejar(async (req, res) => {
+    res.json(await s.revisarIncidencia(await actor(req), req.params.id, req.body));
+  }),
+  levantarRestriccion: manejar(async (req, res) => {
+    res.json(await s.levantarRestriccion(await actor(req), req.params.id, req.body));
+  }),
   apoyo: manejar(async (req, res) => {
     res.json(await s.detalleApoyo(await actor(req), req.params.id));
   }),

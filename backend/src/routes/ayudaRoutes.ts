@@ -44,6 +44,10 @@ router.post(
 router.get('/adjuntos/:id', c.descargar);
 router.get('/apoyos', c.apoyos);
 router.get('/historial', c.historial);
+router.get('/incidencias', c.incidencias);
+router.post('/incidencias', c.crearIncidencia);
+router.post('/incidencias/:id/revisar', c.revisarIncidencia);
+router.post('/incidencias/:id/levantar', c.levantarRestriccion);
 router.post('/apoyos', c.crearApoyo);
 router.get('/apoyos/:id', c.apoyo);
 router.put('/apoyos/:id', c.editarApoyo);

@@ -4,6 +4,7 @@ import { coordenadas } from '../validators/ayudaValidator';
 import bcrypt from 'bcrypt';
 import { createHash } from 'crypto';
 import { ayudaRepository as repo } from '../repositories/ayudaRepository';
+import { incidenciaRepository, type DecisionIncidencia } from '../repositories/incidenciaRepository';
 import type { ActorAyuda } from '../models/ayudaModel';
 import { TIPOS_AYUDA } from '../models/ayudaModel';
 import { AppError } from '../utils/AppError';
@@ -147,6 +148,67 @@ async function guardarDetalleEntrega(
 }
 
 export const ayudaService = {
+  async incidencias(a: ActorAyuda) {
+    admin(a);
+    return incidenciaRepository.listar();
+  },
+  async crearIncidencia(a: ActorAyuda, body: unknown) {
+    admin(a);
+    const b = objeto(body);
+    const categoria = opcion(
+      b.categoria,
+      ['Datos inconsistentes', 'Posible fraude', 'Conducta conflictiva', 'Otro'],
+      'Categoría',
+    );
+    const descripcion = texto(b.descripcion, 'Descripción de la incidencia', 10, 3000);
+    const referencia = b.referencia
+      ? texto(b.referencia, 'Referencia de respaldo', 3, 1000)
+      : null;
+    const id = await incidenciaRepository.crear({
+      beneficiarioId: idPositivo(b.beneficiario_usuario_id),
+      categoria,
+      descripcion,
+      referencia,
+      adminId: a.id,
+    });
+    if (!id) throw new AppError('No se encontró el beneficiario seleccionado.', 404);
+    return (await incidenciaRepository.listar()).find((item) => item.id_incidencia === id);
+  },
+  async revisarIncidencia(a: ActorAyuda, id: unknown, body: unknown) {
+    admin(a);
+    const b = objeto(body);
+    const decision = opcion(
+      b.decision,
+      ['Observacion', 'Descartada', 'Restringida'],
+      'Decisión',
+    ) as DecisionIncidencia;
+    const resolucion = texto(b.resolucion, 'Motivo de la decisión', 10, 3000);
+    const resultado = await incidenciaRepository.resolver(
+      idPositivo(id),a.id,decision,resolucion,
+    );
+    if (resultado.conflictoInteres)
+      throw new AppError('Para aplicar una restricción debe revisar otro administrador distinto de quien registró la incidencia.', 403);
+    if (resultado.cuentaInactiva)
+      throw new AppError('La cuenta ya está inactiva por otro motivo; no se puede atribuir este bloqueo a la incidencia.', 409);
+    if (resultado.yaRestringido)
+      throw new AppError('El beneficiario ya tiene una restricción activa.', 409);
+    if (resultado.conflicto)
+      throw new AppError('La incidencia ya fue revisada.', 409);
+    if (!resultado.encontrada)
+      throw new AppError('Incidencia no encontrada.', 404);
+    return (await incidenciaRepository.listar()).find((item) => item.id_incidencia === Number(id));
+  },
+  async levantarRestriccion(a: ActorAyuda, id: unknown, body: unknown) {
+    admin(a);
+    const b = objeto(body);
+    const motivo = texto(b.motivo, 'Motivo para levantar la restricción', 10, 2000);
+    const resultado = await incidenciaRepository.levantar(idPositivo(id),a.id,motivo);
+    if (resultado.conflicto)
+      throw new AppError('Esta incidencia no tiene una restricción activa.', 409);
+    if (!resultado.encontrada)
+      throw new AppError('Incidencia no encontrada.', 404);
+    return (await incidenciaRepository.listar()).find((item) => item.id_incidencia === Number(id));
+  },
   async acceso(id: unknown) {
     const actorId = idPositivo(id);
     const cuenta = await repo.actor(actorId);

@@ -84,6 +84,32 @@ export interface EventoHistorialAyuda {
   descripcion: string;
   actor_nombre: string;
 }
+export interface IncidenciaBeneficiario {
+  id_incidencia: number;
+  beneficiario_usuario_id: number;
+  beneficiario_nombre: string;
+  documento: string;
+  categoria: string;
+  descripcion: string;
+  referencia: string | null;
+  estado: 'Pendiente' | 'Observacion' | 'Descartada' | 'Restringida' | 'Levantada';
+  creada_en: string;
+  creada_por: number;
+  creador_nombre: string;
+  revisada_en: string | null;
+  revisor_nombre: string | null;
+  resolucion: string | null;
+  levantada_en: string | null;
+  levantador_nombre: string | null;
+  motivo_levantamiento: string | null;
+  historial: {
+    id_evento: number;
+    accion: string;
+    detalle: string;
+    fecha: string;
+    actor_nombre: string;
+  }[];
+}
 interface DetalleEntrega {
   id_actividad?: number | null;
   actividad_nombre?: string | null;

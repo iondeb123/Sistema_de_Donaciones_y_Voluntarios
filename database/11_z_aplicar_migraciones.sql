@@ -4,3 +4,4 @@
 \ir migraciones/12_solicitud_beneficiario_documentos.sql
 \ir migraciones/13_estado_beneficiario_corregir.sql
 \ir migraciones/14_beneficiario_historial_revision.sql
+\ir migraciones/15_beneficiario_incidencias.sql

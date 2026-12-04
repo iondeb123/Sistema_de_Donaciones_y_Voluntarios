@@ -9,6 +9,7 @@ import type {
   CatalogosAyuda,
   AdjuntoAyuda,
   EventoHistorialAyuda,
+  IncidenciaBeneficiario,
 } from '../types/ayuda.types';
 const base = '/ayudas';
 export const ayudaApi = {
@@ -73,6 +74,22 @@ export const ayudaApi = {
   apoyos: async () => (await api.get<ApoyoAyuda[]>(`${base}/apoyos`)).data,
   historial: async () =>
     (await api.get<EventoHistorialAyuda[]>(`${base}/historial`)).data,
+  incidencias: async () =>
+    (await api.get<IncidenciaBeneficiario[]>(`${base}/incidencias`)).data,
+  crearIncidencia: async (datos: {
+    beneficiario_usuario_id: number;
+    categoria: string;
+    descripcion: string;
+    referencia?: string;
+  }) =>
+    (await api.post<IncidenciaBeneficiario>(`${base}/incidencias`, datos)).data,
+  revisarIncidencia: async (
+    id: number,
+    datos: { decision: string; resolucion: string },
+  ) =>
+    (await api.post<IncidenciaBeneficiario>(`${base}/incidencias/${id}/revisar`, datos)).data,
+  levantarRestriccion: async (id: number, motivo: string) =>
+    (await api.post<IncidenciaBeneficiario>(`${base}/incidencias/${id}/levantar`, { motivo })).data,
   apoyo: async (id: number) =>
     (await api.get<ApoyoAyuda>(`${base}/apoyos/${id}`)).data,
   subirEvidencia: async (id: number, foto: File, descripcion: string) => {
